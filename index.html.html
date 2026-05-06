@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zimfy - Tienda Online</title>
+    <style>
+        /* --- RESET & BASE --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        :root {
+            --bg-color: #f8f9fa;
+            --white: #ffffff;
+            --text-main: #1a1a1a;
+            --text-muted: #6c757d;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --whatsapp: #25D366;
+            --whatsapp-hover: #1da851;
+            --border: #e5e7eb;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --header-height: 70px;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        /* --- HEADER --- */
+        header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            height: var(--header-height);
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 5%;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .cart-btn {
+            background: none;
+            border: none;
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .cart-btn:hover {
+            background: #f3f4f6;
+        }
+
+        #cart-count {
+            background: var(--accent);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            position: absolute;
+            top: 0;
+            right: 0;
+        }
+
+        /* --- LAYOUT --- */
+        .container {
+            display: flex;
+            margin-top: var(--header-height);
+            min-height: calc(100vh - var(--header-height));
+        }
+
+        aside {
+            width: var(--sidebar-width);
+            background: var(--white);
+            border-right: 1px solid var(--border);
+            padding: 30px 20px;
+            position: fixed;
+            height: 100%;
+        }
+
+        main {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 40px 5%;
+        }
+
+        /* --- PRODUCT GRID --- */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .product-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .product-card:hover { 
+            transform: translateY(-4px); 
+            box-shadow: var(--shadow); 
+        }
+
+        .product-img { width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px; }
+
+        .product-price { font-weight: 700; color: var(--accent); margin: 10px 0; display: block; font-size: 1.1rem; }
+
+        .add-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        
+        .add-btn:hover { background: var(--accent-hover); }
+
+        /* --- CART DRAWER --- */
+        #cart-drawer {
+            position: fixed;
+            right: -400px;
+            top: 0;
+            width: 380px;
+            height: 100%;
+            background: var(--white);
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            z-index: 2000;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            padding: 25px;
+        }
+
+        #cart-drawer.open { right: 0; }
+
+        .cart-items { flex: 1; overflow-y: auto; margin: 20px 0; }
+
+        .cart-item { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 0.9rem; align-items: center; }
+
+        /* --- BADGE DE CANTIDAD --- */
+        .qty-badge {
+            background-color: #e5e7eb;
+            color: var(--text-main);
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-right: 8px;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+
+        .checkout-btn {
+            width: 100%;
+            padding: 15px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        /* --- MODAL RESUMEN --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 16px;
+            padding: 30px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .summary-list {
+            margin: 15px 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 0;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            align-items: center;
+        }
+
+        /* --- FORMULARIO DE ENVÍO --- */
+        .checkout-form { margin-top: 20px; }
+
+        .input-group { margin-bottom: 15px; }
+
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-muted);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .send-whatsapp-btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--whatsapp);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+
+        .send-whatsapp-btn:hover {
+            background: var(--whatsapp-hover);
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 1024px) {
+            aside { display: none; }
+            main { margin-left: 0; }
+            #cart-drawer { width: 100%; right: -100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="#" class="logo">Zimfy</a>
+        <button class="cart-btn" onclick="toggleCart()">
+            🛒 <span id="cart-total-text">$0.00</span>
+            <span id="cart-count">0</span>
+        </button>
+    </header>
+
+    <div class="container">
+        <aside>
+            <h3 style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted); letter-spacing: 1px;">CATEGORÍAS</h3>
+            <ul style="list-style: none;">
+                <li style="padding: 10px 0; cursor: pointer; color: var(--accent); font-weight: 600;">Abarrotes</li>
+                <li style="padding: 10px 0; cursor: pointer; color: #4b5563;">Bebidas</li>
+                <li style="padding: 10px 0; cursor: pointer; color: #4b5563;">Hogar</li>
+            </ul>
+        </aside>
+
+        <main>
+            <h2 style="margin-bottom: 30px;">Productos Disponibles</h2>
+            <div class="product-grid" id="product-grid"></div>
+        </main>
+    </div>
+
+    <!-- Carrito Lateral -->
+    <div id="cart-drawer">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Tu Carrito</h3>
+            <button onclick="toggleCart()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+        </div>
+        
+        <div class="cart-items" id="cart-items-list"></div>
+        
+        <div style="border-top: 1px solid #eee; padding-top: 20px;">
+            <div style="display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 20px; font-size: 1.2rem;">
+                <span>Total:</span>
+                <span id="drawer-total">$0.00</span>
+            </div>
+            <button class="checkout-btn" onclick="openCheckout()">Procesar Compra</button>
+        </div>
+    </div>
+
+    <!-- Modal de Resumen y Formulario -->
+    <div class="modal" id="checkout-modal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 5px;">Completar Pedido</h2>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Revisa tu pedido e ingresa tus datos para el envío.</p>
+            
+            <div class="summary-list" id="summary-list">
+                <!-- Se llena con JS -->
+            </div>
+
+            <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 1.2rem; margin-bottom: 15px;">
+                <span>Total a Pagar:</span>
+                <span id="summary-total">$0.00</span>
+            </div>
+
+            <form class="checkout-form" id="order-form" onsubmit="enviarWhatsApp(event)">
+                <div class="input-group">
+                    <label for="client-name">Nombre Completo *</label>
+                    <input type="text" id="client-name" class="form-input" placeholder="Ej: Juan Pérez" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="client-address">Dirección de Entrega *</label>
+                    <input type="text" id="client-address" class="form-input" placeholder="Ej: Calle 123, Colonia Centro, Casa #45" required>
+                </div>
+                
+                <div class="input-group">
+                    <label for="client-phone">Número de Contacto *</label>
+                    <input type="tel" id="client-phone" class="form-input" placeholder="Ej: 7000-0000" required>
+                </div>
+
+                <button type="submit" class="send-whatsapp-btn">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                    </svg>
+                    Enviar Pedido por WhatsApp
+                </button>
+            </form>
+
+            <button onclick="closeCheckout()" style="width: 100%; background: none; border: none; margin-top: 15px; cursor: pointer; color: var(--text-muted); font-weight: 500;">Cancelar y volver</button>
+        </div>
+    </div>
+
+    <script>
+        const products = [
+            { id: 1, name: "Arroz Blanco 1kg", price: 1.50, img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=200" },
+            { id: 2, name: "Leche Entera 1L", price: 1.20, img: "https://images.unsplash.com/photo-1550583724-125581f77033?w=200" },
+            { id: 3, name: "Aceite Vegetal 900ml", price: 3.50, img: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=200" },
+            { id: 4, name: "Papel Higiénico 4 rollos", price: 2.10, img: "https://images.unsplash.com/photo-1584556812952-905ffd0c611a?w=200" },
+            { id: 5, name: "Frijol Rojo 1kg", price: 2.25, img: "https://images.unsplash.com/photo-1551326844-4df70f78d0e9?w=200" },
+            { id: 6, name: "Café Molido 400g", price: 4.50, img: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=200" }
+        ];
+
+        let cart = [];
+
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            products.forEach(p => {
+                grid.innerHTML += `
+                    <div class="product-card">
+                        <img src="${p.img}" class="product-img" alt="${p.name}">
+                        <h4 style="font-size: 1rem; margin-bottom: 5px;">${p.name}</h4>
+                        <span class="product-price">$${p.price.toFixed(2)}</span>
+                        <button class="add-btn" onclick="addToCart(${p.id})">Agregar al carrito</button>
+                    </div>
+                `;
+            });
+        }
+
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            const inCart = cart.find(item => item.id === id);
+            if (inCart) inCart.qty++;
+            else cart.push({ ...product, qty: 1 });
+            updateUI();
+        }
+
+        function updateUI() {
+            const list = document.getElementById('cart-items-list');
+            const count = document.getElementById('cart-count');
+            const totalText = document.getElementById('cart-total-text');
+            const drawerTotal = document.getElementById('drawer-total');
+
+            list.innerHTML = '';
+            let total = 0;
+            let itemsCount = 0;
+
+            cart.forEach(item => {
+                total += item.price * item.qty;
+                itemsCount += item.qty;
+                
+                list.innerHTML += `
+                    <div class="cart-item">
+                        <div style="display: flex; align-items: center;">
+                            <span class="qty-badge">${item.qty}</span> 
+                            <span>${item.name}</span>
+                        </div>
+                        <span>$${(item.price * item.qty).toFixed(2)}</span>
+                    </div>
+                `;
+            });
+
+            count.innerText = itemsCount;
+            totalText.innerText = `$${total.toFixed(2)}`;
+            drawerTotal.innerText = `$${total.toFixed(2)}`;
+        }
+
+        function toggleCart() {
+            document.getElementById('cart-drawer').classList.toggle('open');
+        }
+
+        function openCheckout() {
+            if (cart.length === 0) return alert("El carrito está vacío. Agrega productos antes de procesar.");
+            
+            document.getElementById('cart-drawer').classList.remove('open');
+            
+            const modal = document.getElementById('checkout-modal');
+            const summaryList = document.getElementById('summary-list');
+            const summaryTotal = document.getElementById('summary-total');
+            
+            summaryList.innerHTML = '';
+            let total = 0;
+
+            cart.forEach(item => {
+                total += item.price * item.qty;
+                
+                summaryList.innerHTML += `
+                    <div class="summary-item">
+                        <div style="display: flex; align-items: center;">
+                            <span class="qty-badge">${item.qty}</span> 
+                            <span>${item.name}</span>
+                        </div>
+                        <span>$${(item.price * item.qty).toFixed(2)}</span>
+                    </div>
+                `;
+            });
+
+            summaryTotal.innerText = `$${total.toFixed(2)}`;
+            modal.classList.add('active');
+        }
+
+        function closeCheckout() {
+            document.getElementById('checkout-modal').classList.remove('active');
+        }
+
+        function enviarWhatsApp(event) {
+            event.preventDefault(); 
+
+            const name = document.getElementById('client-name').value;
+            const address = document.getElementById('client-address').value;
+            const phone = document.getElementById('client-phone').value;
+
+            // --- ¡IMPORTANTE! REEMPLAZA ESTE NÚMERO POR EL DE ZIMFY (CON CÓDIGO DE PAÍS, EJ: 503...) ---
+            const tuNumeroWhatsApp = "50379485698"; 
+
+            let mensaje = `*NUEVO PEDIDO - ZIMFY* \n\n`;
+            mensaje += `*Datos del Cliente:*\n`;
+            mensaje += `Nombre: ${name}\n`;
+            mensaje += `Dirección: ${address}\n`;
+            mensaje += `Teléfono: ${phone}\n\n`;
+            mensaje += `*Detalle de la compra:*\n`;
+
+            let total = 0;
+            cart.forEach(item => {
+                let subtotal = item.price * item.qty;
+                total += subtotal;
+                
+                const textUnidad = item.qty === 1 ? "unidad" : "unidades";
+                
+                mensaje += ` ${item.qty} ${textUnidad} | ${item.name} - $${subtotal.toFixed(2)}\n`;
+            });
+
+            mensaje += `\n*TOTAL A PAGAR: $${total.toFixed(2)}*`;
+
+            const mensajeCodificado = encodeURIComponent(mensaje);
+            const urlWhatsApp = `https://wa.me/${tuNumeroWhatsApp}?text=${mensajeCodificado}`;
+
+            closeCheckout();
+            cart = [];
+            updateUI();
+            
+            window.open(urlWhatsApp, '_blank');
+        }
+
+        renderProducts();
+    </script>
+</body>
+</html>
